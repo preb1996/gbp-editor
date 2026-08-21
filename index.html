@@ -27,7 +27,11 @@
 
     label { display: block; font-size: 0.8rem; font-weight: 600; margin-bottom: 6px; color: var(--text-muted); }
     select, input, textarea { width: 100%; padding: 12px; border: 1px solid var(--border); border-radius: 8px; font-size: 0.95rem; margin-bottom: 12px; background: #fff; appearance: none; }
-    textarea { height: 160px; line-height: 1.5; resize: vertical; }
+    textarea { height: 170px; line-height: 1.5; resize: vertical; }
+
+    .file-input-wrapper { margin-bottom: 12px; }
+    .file-input-label { display: block; background: #f1f5f9; border: 1px dashed var(--border); text-align: center; padding: 12px; border-radius: 8px; font-size: 0.85rem; font-weight: 600; color: var(--text); cursor: pointer; }
+    .file-input-label:active { background: #e2e8f0; }
 
     .preset-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
     .preset-btn { background: var(--primary-light); color: var(--primary); border: 1px solid var(--primary); padding: 10px 8px; border-radius: 8px; font-size: 0.8rem; font-weight: 600; text-align: center; cursor: pointer; }
@@ -40,7 +44,12 @@
     .preview-header { padding: 10px; background: #f1f5f9; display: flex; align-items: center; gap: 8px; border-bottom: 1px solid var(--border); }
     .preview-avatar { width: 32px; height: 32px; background: var(--primary); color: white; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 0.8rem; }
     .preview-title { font-size: 0.85rem; font-weight: 700; }
-    .preview-body { padding: 12px; font-size: 0.85rem; white-space: pre-wrap; word-break: break-all; color: #333; max-height: 200px; overflow-y: auto; }
+    
+    .preview-img-container { width: 100%; max-height: 250px; overflow: hidden; background: #eee; display: flex; align-items: center; justify-content: center; }
+    .preview-img { width: 100%; height: auto; object-fit: cover; display: none; }
+    .preview-img-placeholder { padding: 30px; color: var(--text-muted); font-size: 0.8rem; text-align: center; }
+
+    .preview-body { padding: 12px; font-size: 0.85rem; white-space: pre-wrap; word-break: break-all; color: #333; max-height: 220px; overflow-y: auto; }
     .preview-btn { display: block; background: #1a73e8; color: white; text-align: center; padding: 10px; text-decoration: none; font-size: 0.85rem; font-weight: bold; border-radius: 4px; margin: 12px; }
 
     .action-btn { width: 100%; background: var(--accent); color: white; border: none; padding: 14px; border-radius: 8px; font-size: 1rem; font-weight: bold; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; }
@@ -53,28 +62,34 @@
 
   <header>
     <h1>Google投稿ジェネレーター</h1>
-    <p>美容室プルブ（Preb）公式Webアプリ</p>
+    <p>美容室プルブ（Preb）MEO最適化ツール</p>
   </header>
 
   <div class="card">
-    <div class="card-title">プリセット選択</div>
+    <div class="card-title">SEO/MEO プリセット選択</div>
     <div class="preset-grid">
-      <button class="preset-btn" onclick="applyPreset(0)">ブレンドヘナの魅力</button>
+      <button class="preset-btn" onclick="applyPreset(0)">ブレンドヘナ白髪ケア</button>
       <button class="preset-btn" onclick="applyPreset(1)">30代・40代の年齢髪</button>
-      <button class="preset-btn" onclick="applyPreset(2)">手強いクセ・うねり</button>
+      <button class="preset-btn" onclick="applyPreset(2)">広がり・うねり対策</button>
       <button class="preset-btn" onclick="applyPreset(3)">駐車場・アクセス案内</button>
     </div>
 
-    <label>ターゲットのお悩み</label>
+    <label>画像を添付（投稿プレビュー用・1枚）</label>
+    <div class="file-input-wrapper">
+      <label for="imageUpload" class="file-input-label">📷 端末から写真を選択する</label>
+      <input type="file" id="imageUpload" accept="image/*" style="display:none;" onchange="handleImage(event)">
+    </div>
+
+    <label>ターゲットのお悩みキーワード</label>
     <input type="text" id="targetConcern" oninput="updatePreview()">
 
-    <label>投稿文の編集</label>
+    <label>投稿文の編集（MEO最適化テンプレート）</label>
     <textarea id="postContent" oninput="updatePreview()"></textarea>
     <div class="counter" id="charCounter">0 / 1500 文字</div>
 
     <label>ボタンの種類（Call to Action）</label>
     <select id="ctaType" onchange="updatePreview()">
-      <option value="詳細">詳細（ブログ・Webサイトへ）</option>
+      <option value="詳細">詳細（公式Webサイトへ）</option>
       <option value="予約">Web予約</option>
       <option value="電話">電話でのお問い合わせ</option>
     </select>
@@ -86,10 +101,16 @@
       <div class="preview-header">
         <div class="preview-avatar">P</div>
         <div>
-          <div class="preview-title">美容室プルブ/瑞穂区堀田駅前</div>
+          <div class="preview-title">美容室プルブ / 名古屋市瑞穂区堀田</div>
           <div style="font-size: 0.7rem; color: #666;">最新情報</div>
         </div>
       </div>
+      
+      <div class="preview-img-container">
+        <img id="previewImg" class="preview-img" alt="投稿画像プレビュー">
+        <div id="imgPlaceholder" class="preview-img-placeholder">📷 写真を選択するとここに表示されます（投稿添付は1枚）</div>
+      </div>
+
       <div class="preview-body" id="previewText"></div>
       <a href="#" class="preview-btn" id="previewCta">詳細</a>
     </div>
@@ -104,22 +125,37 @@
   <script>
     const presets = [
       {
-        concern: "白髪染めで髪の傷みが気になる・天然志向",
-        text: "【ブレンドヘナで髪と頭皮をいたわる白髪ケア】\n「白髪染めを繰り返すうちに髪が細くなってきた…」とお悩みではありませんか？\n\n美容室プルブでは、厳選した天然ブレンドヘナを使用したカラーをご提案しています。\n\n髪と頭皮への負担を抑えながら、コシとツヤのあるすこやかな髪へ導きます。\n大人女性のための髪に優しいケアをぜひお試しください。\n\n📍名古屋市瑞穂区堀田駅前 / 美容室プルブ"
+        concern: "白髪染めのダメージ・細毛・天然志向",
+        text: "【名古屋市瑞穂区】ブレンドヘナで髪と頭皮をいたわる大人の白髪ケア🌿\n\n「白髪染めを繰り返すうちに髪が細くなってきた…」「薬剤の負担が気になる」とお悩みではありませんか？\n\n美容室プルブでは、厳選した天然ブレンドヘナを使用し、髪と頭皮をすこやかに保つヘアカラーをご提案しています。\n\nハリ・コシ・ツヤのある上質な仕上がりへ。\n大人女性のための髪に優しい白髪ケア、ぜひ一度ご体験ください。\n\n📍美容室プルブ（Preb）\n愛知県名古屋市瑞穂区堀田駅前"
       },
       {
-        concern: "年齢とともに増えるうねり・パサつき",
-        text: "【30代・40代からの大人の髪のお悩みに】\n年齢を重ねるごとに「髪のうねり」「パサつき」が気になり始めていませんか？\n\n美容室プルブでは、大人の繊細な髪の状態に合わせた丁寧な施術をご提案しています。\n\n髪の体力を大切にしながら、毎日のお手入れがラクになる扱いやすい状態へ整えます。\n毎朝のスタイリング時間を短縮したい方は、ぜひご相談ください。\n\n📍名古屋市瑞穂区堀田駅前 / 美容室プルブ"
+        concern: "30代・40代からの髪のうねり・パサつき",
+        text: "【名古屋市瑞穂区】30代・40代からの大人の髪のお悩みに丁寧に対応🌿\n\n年齢とともに増える「髪のうねり」「パサつき」「まとまりにくさ」。\n\n美容室プルブでは、大人女性の繊細な髪の状態をしっかり見極め、一人ひとりに合わせた最適な施術を行っています。\n\n無理な負担をかけず、毎朝のスタイリングが感動するほどラクになる扱いやすい状態へ。\n\n📍美容室プルブ（Preb）\n愛知県名古屋市瑞穂区堀田駅前"
       },
       {
-        concern: "雨の日の広がり・手強いクセ",
-        text: "【手強いクセ・広がりを扱いやすい髪へ】\n「湿気で広がってしまう…」「まとまりにくい」そんなお悩みをお持ちの方へ。\n\n当店では、一人ひとりの毛質やダメージ履歴を細かく分析し、最適なケアを行います。\n\nツヤ感のある仕上がりで、毎日の手入れがストレスフリーになる髪へ導きます。\n\n📍名古屋市瑞穂区堀田駅前 / 美容室プルブ"
+        concern: "湿気による広がり・手強いクセ・ツヤ不足",
+        text: "【名古屋市瑞穂区】手強いクセ・広がりを扱いやすいツヤ髪へ✨\n\n「雨の日や湿気で膨らんでしまう…」「まとまらない」とお悩みの方へ。\n\n当店では、髪のダメージ履歴や毛質を細かく分析し、負担を抑えながら自然なまとまりとツヤを引き出します。\n\n毎日の手入れがストレスフリーになる、手触りの良い仕上がりをお届けします。\n\n📍美容室プルブ（Preb）\n愛知県名古屋市瑞穂区堀田駅前"
       },
       {
-        concern: "お車でのご来店・駐車場案内",
-        text: "【お車でお越しのお客様へ：専用駐車場のご案内】\n当店専用の駐車場がございます。\n\n※近隣に提携コインパーキング（ブラザーびい7堀田第5駐車場）もございますので、大きめのお車でお越しの場合も安心してご来店いただけます。\n\nご不安な場合は、事前にお電話にて気軽にお問い合わせください。\n\n📍名古屋市瑞穂区堀田駅前 / 美容室プルブ"
+        concern: "専用駐車場・アクセス情報・お車でのご来店",
+        text: "【お車でお越しのお客様へ】専用駐車場のご案内🚗\n\n美容室プルブでは、店舗前にお客様専用の駐車場をご用意しております。\n\n※近隣には提携コインパーキング（ブラザーびい7堀田第5駐車場）もございますので、大きめのお車でも安心してご来店いただけます。\n\n場所が不明な場合は、事前にお電話にてお気軽にお問い合わせください。\n\n📍美容室プルブ（Preb）\n愛知県名古屋市瑞穂区堀田駅前"
       }
     ];
+
+    function handleImage(event) {
+      const file = event.target.files[0];
+      if (file) {
+        const reader = new FileReader();
+        reader.onload = function(e) {
+          const img = document.getElementById('previewImg');
+          const placeholder = document.getElementById('imgPlaceholder');
+          img.src = e.target.result;
+          img.style.display = 'block';
+          placeholder.style.display = 'none';
+        }
+        reader.readAsDataURL(file);
+      }
+    }
 
     function applyPreset(index) {
       document.getElementById('targetConcern').value = presets[index].concern;
