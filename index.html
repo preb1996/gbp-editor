@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Google投稿ジェネレーター | Preb</title>
+  <style>
+    :root {
+      --primary: #2d5a27;
+      --primary-light: #e8f5e9;
+      --accent: #d97706;
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --text: #1e293b;
+      --text-muted: #64748b;
+      --border: #e2e8f0;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: var(--bg); color: var(--text); padding: 12px; max-width: 600px; margin: 0 auto; padding-bottom: 40px; }
+    
+    header { background: var(--primary); color: white; padding: 16px; border-radius: 12px; margin-bottom: 16px; text-align: center; }
+    header h1 { font-size: 1.1rem; font-weight: 600; }
+    header p { font-size: 0.75rem; opacity: 0.9; margin-top: 4px; }
+
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin-bottom: 16px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
+    .card-title { font-size: 0.9rem; font-weight: 700; color: var(--primary); margin-bottom: 12px; display: flex; align-items: center; justify-content: space-between; }
+
+    label { display: block; font-size: 0.8rem; font-weight: 600; margin-bottom: 6px; color: var(--text-muted); }
+    select, input, textarea { width: 100%; padding: 12px; border: 1px solid var(--border); border-radius: 8px; font-size: 0.95rem; margin-bottom: 12px; background: #fff; appearance: none; }
+    textarea { height: 160px; line-height: 1.5; resize: vertical; }
+
+    .preset-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+    .preset-btn { background: var(--primary-light); color: var(--primary); border: 1px solid var(--primary); padding: 10px 8px; border-radius: 8px; font-size: 0.8rem; font-weight: 600; text-align: center; cursor: pointer; }
+    .preset-btn:active { background: var(--primary); color: white; }
+
+    .counter { text-align: right; font-size: 0.75rem; color: var(--text-muted); margin-top: -8px; margin-bottom: 12px; }
+
+    /* Google プレビュー */
+    .preview-card { border: 1px solid var(--border); border-radius: 8px; overflow: hidden; background: #fff; }
+    .preview-header { padding: 10px; background: #f1f5f9; display: flex; align-items: center; gap: 8px; border-bottom: 1px solid var(--border); }
+    .preview-avatar { width: 32px; height: 32px; background: var(--primary); color: white; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 0.8rem; }
+    .preview-title { font-size: 0.85rem; font-weight: 700; }
+    .preview-body { padding: 12px; font-size: 0.85rem; white-space: pre-wrap; word-break: break-all; color: #333; max-height: 200px; overflow-y: auto; }
+    .preview-btn { display: block; background: #1a73e8; color: white; text-align: center; padding: 10px; text-decoration: none; font-size: 0.85rem; font-weight: bold; border-radius: 4px; margin: 12px; }
+
+    .action-btn { width: 100%; background: var(--accent); color: white; border: none; padding: 14px; border-radius: 8px; font-size: 1rem; font-weight: bold; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; }
+    .action-btn:active { opacity: 0.9; }
+
+    .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: #1e293b; color: white; padding: 10px 20px; border-radius: 20px; font-size: 0.85rem; display: none; box-shadow: 0 4px 6px rgba(0,0,0,0.1); z-index: 100; }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>Google投稿ジェネレーター</h1>
+    <p>美容室プルブ（Preb）公式Webアプリ</p>
+  </header>
+
+  <div class="card">
+    <div class="card-title">プリセット選択</div>
+    <div class="preset-grid">
+      <button class="preset-btn" onclick="applyPreset(0)">ブレンドヘナの魅力</button>
+      <button class="preset-btn" onclick="applyPreset(1)">30代・40代の年齢髪</button>
+      <button class="preset-btn" onclick="applyPreset(2)">手強いクセ・うねり</button>
+      <button class="preset-btn" onclick="applyPreset(3)">駐車場・アクセス案内</button>
+    </div>
+
+    <label>ターゲットのお悩み</label>
+    <input type="text" id="targetConcern" oninput="updatePreview()">
+
+    <label>投稿文の編集</label>
+    <textarea id="postContent" oninput="updatePreview()"></textarea>
+    <div class="counter" id="charCounter">0 / 1500 文字</div>
+
+    <label>ボタンの種類（Call to Action）</label>
+    <select id="ctaType" onchange="updatePreview()">
+      <option value="詳細">詳細（ブログ・Webサイトへ）</option>
+      <option value="予約">Web予約</option>
+      <option value="電話">電話でのお問い合わせ</option>
+    </select>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Google検索プレビュー</div>
+    <div class="preview-card">
+      <div class="preview-header">
+        <div class="preview-avatar">P</div>
+        <div>
+          <div class="preview-title">美容室プルブ/瑞穂区堀田駅前</div>
+          <div style="font-size: 0.7rem; color: #666;">最新情報</div>
+        </div>
+      </div>
+      <div class="preview-body" id="previewText"></div>
+      <a href="#" class="preview-btn" id="previewCta">詳細</a>
+    </div>
+  </div>
+
+  <button class="action-btn" onclick="copyText()">
+    📋 投稿文をコピーする
+  </button>
+
+  <div class="toast" id="toast">クリップボードにコピーしました！</div>
+
+  <script>
+    const presets = [
+      {
+        concern: "白髪染めで髪の傷みが気になる・天然志向",
+        text: "【ブレンドヘナで髪と頭皮をいたわる白髪ケア】\n「白髪染めを繰り返すうちに髪が細くなってきた…」とお悩みではありませんか？\n\n美容室プルブでは、厳選した天然ブレンドヘナを使用したカラーをご提案しています。\n\n髪と頭皮への負担を抑えながら、コシとツヤのあるすこやかな髪へ導きます。\n大人女性のための髪に優しいケアをぜひお試しください。\n\n📍名古屋市瑞穂区堀田駅前 / 美容室プルブ"
+      },
+      {
+        concern: "年齢とともに増えるうねり・パサつき",
+        text: "【30代・40代からの大人の髪のお悩みに】\n年齢を重ねるごとに「髪のうねり」「パサつき」が気になり始めていませんか？\n\n美容室プルブでは、大人の繊細な髪の状態に合わせた丁寧な施術をご提案しています。\n\n髪の体力を大切にしながら、毎日のお手入れがラクになる扱いやすい状態へ整えます。\n毎朝のスタイリング時間を短縮したい方は、ぜひご相談ください。\n\n📍名古屋市瑞穂区堀田駅前 / 美容室プルブ"
+      },
+      {
+        concern: "雨の日の広がり・手強いクセ",
+        text: "【手強いクセ・広がりを扱いやすい髪へ】\n「湿気で広がってしまう…」「まとまりにくい」そんなお悩みをお持ちの方へ。\n\n当店では、一人ひとりの毛質やダメージ履歴を細かく分析し、最適なケアを行います。\n\nツヤ感のある仕上がりで、毎日の手入れがストレスフリーになる髪へ導きます。\n\n📍名古屋市瑞穂区堀田駅前 / 美容室プルブ"
+      },
+      {
+        concern: "お車でのご来店・駐車場案内",
+        text: "【お車でお越しのお客様へ：専用駐車場のご案内】\n当店専用の駐車場がございます。\n\n※近隣に提携コインパーキング（ブラザーびい7堀田第5駐車場）もございますので、大きめのお車でお越しの場合も安心してご来店いただけます。\n\nご不安な場合は、事前にお電話にて気軽にお問い合わせください。\n\n📍名古屋市瑞穂区堀田駅前 / 美容室プルブ"
+      }
+    ];
+
+    function applyPreset(index) {
+      document.getElementById('targetConcern').value = presets[index].concern;
+      document.getElementById('postContent').value = presets[index].text;
+      updatePreview();
+    }
+
+    function updatePreview() {
+      const text = document.getElementById('postContent').value;
+      const cta = document.getElementById('ctaType').value;
+      
+      document.getElementById('previewText').innerText = text || 'ここに投稿文が表示されます';
+      document.getElementById('previewCta').innerText = cta;
+      document.getElementById('charCounter').innerText = `${text.length} / 1500 文字`;
+    }
+
+    function copyText() {
+      const text = document.getElementById('postContent').value;
+      if (!text) return;
+
+      navigator.clipboard.writeText(text).then(() => {
+        const toast = document.getElementById('toast');
+        toast.style.display = 'block';
+        setTimeout(() => { toast.style.display = 'none'; }, 2000);
+      });
+    }
+
+    // 初期表示
+    applyPreset(0);
+  </script>
+</body>
+</html>
